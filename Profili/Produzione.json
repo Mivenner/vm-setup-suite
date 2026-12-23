@@ -1,6 +1,7 @@
 {
-  "Nome": "Produzione / magazzino",
-  "Descrizione": "Postazione condivisa in reparto: minimo indispensabile, nessuna sospensione, desktop remoto per assistenza, blocco schermo disattivato.",
+  "Nome": "Produzione / magazzino (esempio da personalizzare)",
+  "Descrizione": "ESEMPIO DA PERSONALIZZARE: postazione condivisa in reparto: minimo indispensabile, nessuna sospensione, desktop remoto per assistenza, blocco schermo disattivato. Sostituisci server e indirizzo del gestionale con quelli reali, poi imposta Esempio a false. ATTENZIONE: attiva Desktop Remoto e disattiva il blocco schermo.",
+  "Esempio": true,
   "Apps": [
     "Google.Chrome",
     "7zip.7zip",

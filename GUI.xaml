@@ -56,11 +56,13 @@
                             <TextBlock Text="Nome:" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBox Name="txtUser" Grid.Column="1"/>
                             <TextBlock Text="Password:" Grid.Column="2" VerticalAlignment="Center" Margin="10,0,8,0"/><PasswordBox Name="pwdUser" Grid.Column="3"/></Grid>
                         <CheckBox Name="chkUserAdmin" Content="Amministratore" Margin="0,6,0,0"/>
+                        <CheckBox Name="chkUserPwdNeverExpires" Content="Password senza scadenza (sconsigliato: di default la password scade secondo i criteri di Windows)" Margin="0,2,0,0"/>
                         <TextBlock Text="Sicurezza" Style="{StaticResource H2}"/>
                         <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <TextBlock Text="Salva chiave BitLocker in:" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBox Name="txtBlKey"/><Button Name="btnBlBrowse" Grid.Column="2" Content="..." Padding="8,5" Margin="6,0,0,0"/></Grid>
-                        <TextBlock Style="{StaticResource Hint}" Text="Usato solo se il passo BitLocker e' attivo. Consigliata una cartella di rete o una chiavetta, non il PC stesso."/>
+                        <TextBlock Style="{StaticResource Hint}" Text="Obbligatoria se il passo BitLocker e' attivo: indica una cartella su unita' rimovibile (chiavetta USB) o di rete. Sul disco di sistema la chiave sarebbe irraggiungibile in caso di guasto: in quel caso verra' chiesta una conferma esplicita."/>
                         <CheckBox Name="chkRestorePoint" Content="Crea un punto di ripristino prima di iniziare" IsChecked="True" Margin="0,10,0,0"/>
+                        <CheckBox Name="chkContinueNoRestore" Content="Continua anche se il punto di ripristino non viene creato (sconsigliato: senza rete di sicurezza)" Margin="0,2,0,0"/>
                         <CheckBox Name="chkRebootEnd" Content="Riavvia automaticamente al termine se necessario" IsChecked="False"/>
                     </StackPanel>
                 </Grid></ScrollViewer>
@@ -79,8 +81,8 @@
             </Grid>
         </Border>
         <Grid Grid.Row="2" Margin="0,12,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <Button Name="btnBack" Content="Indietro" IsEnabled="False"/>
-            <TextBlock Grid.Column="1" Text="vm technology - VM Setup Suite v1.0" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="14,0"/>
+            <StackPanel Orientation="Horizontal"><Button Name="btnBack" Content="Indietro" IsEnabled="False"/><Button Name="btnPlan" Content="Mostra piano (dry-run)" Margin="8,0,0,0"/></StackPanel>
+            <TextBlock Name="lblVersion" Grid.Column="1" Text="vm technology - VM Setup Suite v1.0.1" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="14,0"/>
             <Button Name="btnNext" Grid.Column="2" Content="Avanti" Style="{StaticResource Primary}" Padding="24,8"/>
         </Grid>
     </Grid>

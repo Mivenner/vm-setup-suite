@@ -29,9 +29,10 @@ $Window = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader
 $ui = @{}; $xaml.SelectNodes('//*[@Name]') | ForEach-Object { $ui[$_.Name] = $Window.FindName($_.Name) }
 try { $logo = Join-Path $script:Root 'logo.png'; if (Test-Path -LiteralPath $logo) { $bmp = New-Object System.Windows.Media.Imaging.BitmapImage; $bmp.BeginInit(); $bmp.UriSource = New-Object System.Uri($logo); $bmp.CacheOption = 'OnLoad'; $bmp.EndInit(); $ui.imgLogo.Source = $bmp; $Window.Icon = $bmp } } catch {}
 $ui.lblComputer.Text = $env:COMPUTERNAME
+$ui.lblVersion.Text = "vm technology - VM Setup Suite v$(Get-SsEngineVersion)"
 $ui.lblInternet.Text = $(if (Test-SsInternet) { 'Internet: disponibile' } else { 'Internet: NON disponibile' })
 $ui.txtNomePC.Text = $env:COMPUTERNAME
-$ui.txtBlKey.Text = Join-Path $env:ProgramData 'VMSetup'
+$ui.txtBlKey.Text = ''  # nessuna destinazione predefinita: la chiave non deve finire in silenzio sul disco cifrato
 
 # Profili
 $script:Profiles = @(Get-SsProfiles -Folder $ProfileFolder)
@@ -44,7 +45,12 @@ foreach ($p in $script:Profiles) {
     $t2 = New-Object System.Windows.Controls.TextBlock; $t2.Text = $p.Descrizione; $t2.Style = $Window.FindResource('Hint')
     $apps = @((Get-SsProp $p.Dati 'Apps' @()) | ForEach-Object { if ($_ -is [string]) { $_ } else { $_.Id } })
     $t3 = New-Object System.Windows.Controls.TextBlock; $t3.Text = 'App: ' + ($apps -join ', '); $t3.Style = $Window.FindResource('Hint')
-    [void]$sp.Children.Add($t1); [void]$sp.Children.Add($t2); [void]$sp.Children.Add($t3); $rb.Content = $sp
+    [void]$sp.Children.Add($t1); [void]$sp.Children.Add($t2); [void]$sp.Children.Add($t3)
+    if (@(Get-SsProfilePlaceholders -ProfileData $p.Dati).Count -gt 0) {
+        $t4 = New-Object System.Windows.Controls.TextBlock; $t4.Text = 'ATTENZIONE: profilo di esempio con segnaposto da sostituire: non eseguibile finche'' non viene personalizzato.'; $t4.Style = $Window.FindResource('Hint'); $t4.Foreground = '#FFB347'
+        [void]$sp.Children.Add($t4)
+    }
+    $rb.Content = $sp
     [void]$ui.pnlProfiles.Children.Add($rb)
 }
 function Get-SelectedProfile { ($ui.pnlProfiles.Children | Where-Object { $_.IsChecked }).Tag }
@@ -75,21 +81,49 @@ $Timer.Add_Tick({
         $Timer.Stop(); Set-Step 4
         if ($script:Sync.Error) { $ui.lblDoneTitle.Text = 'Configurazione interrotta'; $ui.lblDoneText.Text = $script:Sync.Error; $ui.btnReboot.Visibility = 'Collapsed'; return }
         $r = $script:Sync.Report
-        $ui.lblDoneTitle.Text = $(if ($r.Errori -gt 0) { "Completato con $($r.Errori) errori" } else { 'Configurazione completata' })
+        $ui.lblDoneTitle.Text = $(if ($r.Errori -gt 0) { "Completato con errori parziali ($($r.Errori) passi con errori)" } else { 'Configurazione completata' })
         $ui.lblDoneText.Text = ("Profilo: {0}`nDurata: {1}`nPassi: {2}`nRiavvio necessario: {3}`n`n{4}" -f $r.Profilo, $r.Durata, (($r.Passi | ForEach-Object { "{0} [{1}]" -f $_.Passo, $_.Esito }) -join "; "), $(if ($r.RiavvioNecessario) { 'SI''' } else { 'no' }), $(if ($r.Errori -gt 0) { 'Vedere il log per i dettagli degli errori.' } else { '' }))
         $ui.btnReboot.Visibility = $(if ($r.RiavvioNecessario) { 'Visible' } else { 'Collapsed' })
         if ($r.RiavvioNecessario -and $ui.chkRebootEnd.IsChecked) { Restart-Computer -Force }
     }
 })
+
+function Show-Plan {
+    $prof = Get-SelectedProfile
+    $steps = @($ui.pnlSteps.Children | Where-Object { $_.IsChecked } | ForEach-Object { $_.Tag })
+    if ($steps.Count -eq 0) { [System.Windows.MessageBox]::Show('Seleziona almeno un passo.', 'VM Setup Suite') | Out-Null; return }
+    $opts = @{ NomePC = $ui.txtNomePC.Text.Trim(); PuntoRipristino = [bool]$ui.chkRestorePoint.IsChecked; ContinuaSenzaRipristino = [bool]$ui.chkContinueNoRestore.IsChecked; BitLocker = ($steps -contains 'BitLocker'); BitLockerKeyFolder = $ui.txtBlKey.Text.Trim(); BitLockerAllowSystemDriveKey = $false; WindowsUpdate = ($steps -contains 'WindowsUpdate'); Dominio = $ui.txtDominio.Text.Trim(); ProfileFolder = $ProfileFolder
+               AppsExtra = @($ui.txtAppsExtra.Text -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+    if ($ui.txtUser.Text.Trim()) { $opts.NuovoUtente = $ui.txtUser.Text.Trim(); $opts.NuovoUtenteAdmin = [bool]$ui.chkUserAdmin.IsChecked }
+    try { $plan = Get-SsSetupPlan -Profile $prof -StepIds $steps -Options $opts } catch { [System.Windows.MessageBox]::Show($_.Exception.Message, 'Piano non disponibile', 'OK', 'Error') | Out-Null; return }
+    Set-Step 3; $ui.lblRunTitle.Text = 'Piano dry-run (nessuna modifica)'; $ui.txtLog.Text = Format-SsSetupPlan -Plan $plan; $ui.lblStatus.Text = 'Dry-run: nessuna modifica applicata.'; $ui.progressBar.Value = 0; $ui.btnNext.Content = 'Torna alle opzioni'; $ui.btnNext.IsEnabled = $true; $script:PlanMode = $true
+}
 function Start-Run {
     $prof = Get-SelectedProfile
     $steps = @($ui.pnlSteps.Children | Where-Object { $_.IsChecked } | ForEach-Object { $_.Tag })
     if ($steps.Count -eq 0) { [System.Windows.MessageBox]::Show('Seleziona almeno un passo.', 'VM Setup Suite') | Out-Null; return }
-    $opts = @{ NomePC = $ui.txtNomePC.Text.Trim(); PuntoRipristino = [bool]$ui.chkRestorePoint.IsChecked; BitLocker = ($steps -contains 'BitLocker'); BitLockerKeyFolder = $ui.txtBlKey.Text.Trim(); WindowsUpdate = ($steps -contains 'WindowsUpdate'); ProfileFolder = $ProfileFolder
+    if (-not ($steps.Count -eq 1 -and $steps[0] -eq 'PuliziaPersistenti')) {
+        $segna = @(Get-SsProfilePlaceholders -ProfileData $prof.Dati)
+        if ($segna.Count -gt 0) {
+            $elenco = ($segna | ForEach-Object { "{0} = '{1}'" -f $_.Campo, $_.Valore }) -join "`n"
+            [System.Windows.MessageBox]::Show("Il profilo '$($prof.Nome)' contiene segnaposto di esempio e non puo' essere eseguito.`n`nCampi da sostituire con i valori reali:`n$elenco`n`nModifica il file JSON nella cartella Profili e, dopo la sostituzione, imposta Esempio a false.", 'Profilo da personalizzare', 'OK', 'Error') | Out-Null; return
+        }
+    }
+    $opts = @{ NomePC = $ui.txtNomePC.Text.Trim(); PuntoRipristino = [bool]$ui.chkRestorePoint.IsChecked; ContinuaSenzaRipristino = [bool]$ui.chkContinueNoRestore.IsChecked; BitLocker = ($steps -contains 'BitLocker'); BitLockerKeyFolder = $ui.txtBlKey.Text.Trim(); BitLockerAllowSystemDriveKey = $false; WindowsUpdate = ($steps -contains 'WindowsUpdate'); ProfileFolder = $ProfileFolder
                AppsExtra = @($ui.txtAppsExtra.Text -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+    if ($steps -contains 'BitLocker') {
+        $keyErr = Test-SsBitLockerKeyFolder -Folder $opts.BitLockerKeyFolder
+        if ($keyErr) {
+            if (Test-SsBitLockerKeyOnSystemDisk -Folder $opts.BitLockerKeyFolder) {
+                $warn = "La cartella scelta per la chiave di ripristino BitLocker sta sul disco di sistema, lo stesso disco che verra' cifrato.`n`nSe il disco si guasta o Windows non si avvia, la chiave salvata li' non sara' raggiungibile e i dati cifrati andranno persi.`n`nVuoi salvarla comunque sullo stesso disco fisico? (Dovrai spostarla subito su un supporto esterno.)"
+                if ([System.Windows.MessageBox]::Show($warn, 'Chiave BitLocker sul disco cifrato', 'YesNo', 'Warning') -ne 'Yes') { return }
+                $opts.BitLockerAllowSystemDriveKey = $true
+            } else { [System.Windows.MessageBox]::Show($keyErr, 'Chiave BitLocker', 'OK', 'Error') | Out-Null; return }
+        }
+    }
     if ($ui.txtUser.Text.Trim()) {
         if ($ui.pwdUser.SecurePassword.Length -lt 1) { [System.Windows.MessageBox]::Show('Inserisci la password del nuovo utente.', 'VM Setup Suite') | Out-Null; return }
-        $opts.NuovoUtente = $ui.txtUser.Text.Trim(); $opts.NuovoUtentePassword = $ui.pwdUser.SecurePassword.Copy(); $opts.NuovoUtenteAdmin = [bool]$ui.chkUserAdmin.IsChecked; $opts.NuovoUtenteNomeCompleto = $ui.txtUser.Text.Trim()
+        $opts.NuovoUtente = $ui.txtUser.Text.Trim(); $opts.NuovoUtentePassword = $ui.pwdUser.SecurePassword.Copy(); $opts.NuovoUtenteAdmin = [bool]$ui.chkUserAdmin.IsChecked; $opts.NuovoUtentePasswordSenzaScadenza = [bool]$ui.chkUserPwdNeverExpires.IsChecked; $opts.NuovoUtenteNomeCompleto = $ui.txtUser.Text.Trim()
     }
     if ($ui.txtDominio.Text.Trim() -and ($steps -contains 'Dominio')) {
         $opts.Dominio = $ui.txtDominio.Text.Trim()
@@ -113,7 +147,8 @@ function Start-Run {
     })
     [void]$ps.BeginInvoke(); $Timer.Start()
 }
-$ui.btnNext.Add_Click({ switch ($script:Step) { 1 { Set-Step 2 } 2 { Start-Run } 4 { $Window.Close() } } })
+$ui.btnNext.Add_Click({ if ($script:PlanMode) { $script:PlanMode = $false; Set-Step 2; return }; switch ($script:Step) { 1 { Set-Step 2 } 2 { Start-Run } 4 { $Window.Close() } } })
+$ui.btnPlan.Add_Click({ Show-Plan })
 $ui.btnBack.Add_Click({ Set-Step 1 })
 $ui.btnRestart.Add_Click({ Set-Step 1 })
 $ui.btnCancel.Add_Click({ $script:Sync.CancelRef.Value = $true; $ui.btnCancel.IsEnabled = $false; $script:Sync.Status = 'Annullamento al termine del passo corrente...' })

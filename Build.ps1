@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <# Compila VMSetupSuite.exe (PS2EXE) e, se presente Inno Setup 6, l'installer. Eseguire in Windows PowerShell 5.1 come amministratore. #>
-[CmdletBinding()] param([switch]$SkipInstaller, [string]$Version = '1.0.0')
+[CmdletBinding()] param([switch]$SkipInstaller, [string]$Version = '1.0.1')
 $ErrorActionPreference = 'Stop'
 $src = $PSScriptRoot; $dist = Join-Path $src 'dist'
 New-Item -ItemType Directory -Path $dist -Force | Out-Null
@@ -11,7 +11,7 @@ Import-Module ps2exe -Force
 $exe = Join-Path $dist 'VMSetupSuite.exe'
 Invoke-PS2EXE -InputFile (Join-Path $src 'VMSetup.GUI.ps1') -OutputFile $exe -IconFile (Join-Path $src 'app.ico') -NoConsole -RequireAdmin -STA -x64 `
     -Title 'VM Setup Suite' -Description 'Configurazione automatica di PC Windows da profilo' -Company 'vm technology' -Product 'VM Setup Suite' -Copyright "(c) $(Get-Date -Format yyyy) vm technology" -Version "$Version.0"
-foreach ($f in 'VMSetup.Engine.psm1', 'VMSetup.CLI.ps1', 'GUI.xaml', 'logo.png', 'app.ico', 'README.md', 'Avvia-CLI.cmd', 'Profili') { $p = Join-Path $src $f; if (Test-Path $p) { Copy-Item $p $dist -Recurse -Force } }
+foreach ($f in 'VMSetup.Engine.psm1', 'VMSetup.CLI.ps1', 'GUI.xaml', 'logo.png', 'app.ico', 'README.md', 'LICENSE', 'Avvia-CLI.cmd', 'Profili') { $p = Join-Path $src $f; if (Test-Path $p) { Copy-Item $p $dist -Recurse -Force } }
 Compress-Archive -Path (Join-Path $dist '*') -DestinationPath (Join-Path $dist "VMSetupSuite_Portable_$Version.zip") -Force
 Write-Host "[+] Compilazione completata: $dist"
 if ($SkipInstaller) { return }
