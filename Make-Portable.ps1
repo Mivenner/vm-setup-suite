@@ -9,12 +9,12 @@ $src = $PSScriptRoot
 $gui = Get-ChildItem -LiteralPath $src -Filter '*.GUI.ps1' | Select-Object -First 1
 if (-not $gui) { throw 'Nessun *.GUI.ps1 trovato.' }
 $name = switch -Wildcard ($gui.Name) { 'VMMigration*' { 'VMMigrationSuite' } 'VMHealth*' { 'VMHealthCheck' } 'VMSetup*' { 'VMSetupSuite' } default { $gui.BaseName } }
-if (-not $Version) { $Version = (Get-Date -Format 'yyyyMMdd-HHmm') }
+if (-not $Version) { $engineText = Get-Content -LiteralPath (Join-Path $src 'VMSetup.Engine.psm1') -Raw -Encoding UTF8; if ($engineText -match "\`$script:Version = '(\d+\.\d+\.\d+)'") { $Version = $Matches[1] } else { $Version = (Get-Date -Format 'yyyyMMdd-HHmm') } }
 if (-not $OutDir) { $OutDir = Join-Path $src 'dist' }
 New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
 $stage = Join-Path ([IO.Path]::GetTempPath()) ("vmportable_" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $stage | Out-Null
-Get-ChildItem -LiteralPath $src -File | Where-Object { $_.Extension -in '.ps1', '.psm1', '.xaml', '.png', '.ico', '.md' -and $_.Name -notin 'Build.ps1', 'Make-Portable.ps1' } | Copy-Item -Destination $stage
+Get-ChildItem -LiteralPath $src -File | Where-Object { ($_.Extension -in '.ps1', '.psm1', '.xaml', '.png', '.ico', '.md' -or $_.Name -eq 'LICENSE') -and $_.Name -notin 'Build.ps1', 'Make-Portable.ps1' } | Copy-Item -Destination $stage
 if (Test-Path (Join-Path $src 'Profili')) { Copy-Item (Join-Path $src 'Profili') $stage -Recurse }
 $zip = "$stage.zip"
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -Force

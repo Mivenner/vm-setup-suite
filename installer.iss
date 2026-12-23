@@ -1,6 +1,6 @@
 ; VM Setup Suite - Inno Setup 6
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.0"
+  #define MyAppVersion "1.0.1"
 #endif
 #ifndef SourceDir
   #define SourceDir "dist"
@@ -41,6 +41,7 @@ Source: "{#SourceDir}\GUI.xaml"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\logo.png"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\app.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\README.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\Avvia-CLI.cmd"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\Profili"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 

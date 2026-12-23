@@ -1,6 +1,7 @@
 {
-  "Nome": "Ufficio",
-  "Descrizione": "Amministrazione / commerciale: Office 365, Teams, PDF, assistenza remota, stampanti e unita' di rete della sede.",
+  "Nome": "Ufficio (esempio da personalizzare)",
+  "Descrizione": "ESEMPIO DA PERSONALIZZARE: amministrazione / commerciale: Office 365, Teams, PDF, assistenza remota, stampanti e unita' di rete della sede. Sostituisci server, stampante condivisa e indirizzo del gestionale con quelli reali, poi imposta Esempio a false.",
+  "Esempio": true,
   "Apps": [
     "Google.Chrome",
     "7zip.7zip",

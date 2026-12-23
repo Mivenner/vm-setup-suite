@@ -1,6 +1,6 @@
 {
-  "Nome": "Agente / tentata vendita",
-  "Descrizione": "Portatile per agenti: browser, Office, Teams, assistenza remota, VPN; risparmio energia e BitLocker consigliato.",
+  "Nome": "Portatile",
+  "Descrizione": "Portatile per lavoro fuori sede: browser, Office, Teams, assistenza remota, VPN; risparmio energia e BitLocker consigliato.",
   "Apps": [
     "Google.Chrome",
     "7zip.7zip",
