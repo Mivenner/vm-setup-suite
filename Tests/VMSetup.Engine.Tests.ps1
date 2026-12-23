@@ -218,8 +218,10 @@ Describe 'Piano dry-run e gate non aggirabile' {
         $plan.DryRun | Should -BeTrue
         $plan.ModificheApplicate | Should -BeFalse
         $plan.Passi.Id | Should -Contain 'Prerequisiti'
-        (Format-SsSetupPlan -Plan $plan) | Should -Match 'nessuna modifica applicata'
+        (Format-SsSetupPlan -Plan $plan) | Should -Match 'DRY-RUN: nessuna modifica applicata'
         (Format-SsSetupPlan -Plan $plan) | Should -Match 'Installa con winget'
+        # Write-Host non e' catturabile da CI/RMM: il piano CLI deve andare su stdout.
+        (Get-Content (Join-Path $script:Root 'VMSetup.CLI.ps1') -Raw) | Should -Match 'Write-Output \(Format-SsSetupPlan -Plan \$plan\)'
     }
     It 'il piano blocca profilo esempio e BitLocker senza chiave esterna' {
         $p = Get-ProfileByFile 'Ufficio'
@@ -227,6 +229,9 @@ Describe 'Piano dry-run e gate non aggirabile' {
         $plan.Eseguibile | Should -BeFalse
         ($plan.Blocchi -join ' ') | Should -Match 'segnaposto'
         ($plan.Blocchi -join ' ') | Should -Match 'stesso disco fisico'
+        (Format-SsSetupPlan -Plan $plan) | Should -Match 'DRY-RUN: nessuna modifica applicata'
+        (Format-SsSetupPlan -Plan $plan) | Should -Match 'BLOCCO:'
+        (Format-SsSetupPlan -Plan $plan) | Should -Match 'NON eseguibile'
     }
     It 'CLI e GUI separano Force da ContinuaSenzaRipristino' {
         (Get-Content (Join-Path $script:Root 'VMSetup.CLI.ps1') -Raw) | Should -Match 'ContinuaSenzaRipristino'

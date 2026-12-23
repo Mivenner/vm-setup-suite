@@ -30,7 +30,7 @@ if (-not $Passi) { $Passi = @(Get-SsSteps | Where-Object Default | Select-Object
 try { Assert-SsStepIds -StepIds $Passi } catch { Write-Host "ERRORE: $($_.Exception.Message)" -ForegroundColor Red; exit 1 }
 $opts = @{ NomePC = $NomePC; PuntoRipristino = (-not $NoRestorePoint); ContinuaSenzaRipristino = [bool]$ContinuaSenzaRipristino; BitLocker = ($Passi -contains 'BitLocker'); BitLockerKeyFolder = $BitLockerKeyFolder; BitLockerAllowSystemDriveKey = [bool]$BitLockerChiaveDiscoSistema; WindowsUpdate = ($Passi -contains 'WindowsUpdate'); AppsExtra = $AppsExtra; ProfileFolder = (Join-Path $root 'Profili') }
 if ($Piano) {
-    try { $plan = Get-SsSetupPlan -Profile $p -StepIds $Passi -Options $opts; Write-Host (Format-SsSetupPlan -Plan $plan); if ($plan.Eseguibile) { exit 0 } else { exit 1 } }
+    try { $plan = Get-SsSetupPlan -Profile $p -StepIds $Passi -Options $opts; Write-Output (Format-SsSetupPlan -Plan $plan); if ($plan.Eseguibile) { exit 0 } else { exit 1 } }
     catch { Write-Host "ERRORE PIANO: $($_.Exception.Message)" -ForegroundColor Red; exit 1 }
 }
 if ($Passi -contains 'BitLocker') {
